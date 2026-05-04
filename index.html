@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>CIPHER — Puzzle Verification System</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
@@ -944,6 +944,564 @@ main {
 .logo-img:hover {
   filter: drop-shadow(0 0 16px rgba(0,245,255,0.6)) brightness(1.1);
 }
+/* ============================================
+   MOBILE-FIRST OVERRIDES
+   Injected after existing styles
+============================================ */
+
+/* Prevent zoom on input focus */
+input, button, select, textarea {
+  font-size: 16px !important;
+}
+
+/* Ensure no horizontal scroll ever */
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+/* ============================================
+   HEADER — COMPACT MOBILE
+============================================ */
+@media (max-width: 600px) {
+  header {
+    padding: 10px 14px;
+    min-height: unset;
+    height: 52px;
+  }
+
+  .logo {
+    font-size: 13px;
+    letter-spacing: 3px;
+    animation: none; /* reduce animation cost */
+    text-shadow: 0 0 12px rgba(0,245,255,0.5);
+  }
+
+  .logo-img {
+    height: 30px;
+  }
+
+  .header-right {
+    gap: 8px;
+  }
+
+  .btn {
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 0;
+    height: 36px;
+    min-width: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+  }
+
+  .btn-large {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 0 16px;
+    height: 48px;
+  }
+}
+
+/* ============================================
+   MAIN LAYOUT
+============================================ */
+@media (max-width: 600px) {
+  main {
+    padding-top: 52px;
+  }
+}
+
+/* ============================================
+   HERO SECTION — NO 100VH TRAP
+============================================ */
+@media (max-width: 600px) {
+  .hero {
+    min-height: unset;
+    padding: 28px 16px 32px;
+    gap: 18px;
+  }
+
+  /* Kill the giant decorative rings on mobile — saves paint/layout */
+  .pulse-ring-hero {
+    display: none;
+  }
+
+  .hero-badge {
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 5px 14px;
+  }
+
+  .hero-title .line1 {
+    font-size: clamp(40px, 14vw, 64px);
+    letter-spacing: 4px;
+  }
+
+  .hero-title .line2 {
+    font-size: clamp(11px, 3.5vw, 18px);
+    letter-spacing: 6px;
+  }
+
+  .hero-subtitle {
+    font-size: 14px;
+    letter-spacing: 0.3px;
+    max-width: 100%;
+    line-height: 1.6;
+    padding: 0 4px;
+  }
+
+  /* Download button — full width, compact */
+  .btn-download {
+    width: 100%;
+    justify-content: center;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    padding: 14px 20px;
+    clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+  }
+
+  .hero-download {
+    width: 100%;
+  }
+
+  .hero-cta {
+    width: 100%;
+  }
+
+  .hero-cta .btn-large {
+    width: 100%;
+    clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+  }
+
+  .hero-scroll-hint {
+    font-size: 9px;
+    letter-spacing: 2px;
+    gap: 6px;
+  }
+
+  .scroll-line {
+    height: 24px;
+  }
+}
+
+/* ============================================
+   GAME SECTION
+============================================ */
+@media (max-width: 600px) {
+  .game-section {
+    padding: 32px 12px 60px;
+    gap: 16px;
+    max-width: 100%;
+  }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+}
+
+/* ============================================
+   ATTEMPT BAR
+============================================ */
+@media (max-width: 600px) {
+  .attempt-bar {
+    padding: 10px 14px;
+  }
+
+  .attempt-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+
+  .attempt-pips {
+    gap: 6px;
+  }
+
+  .pip {
+    width: 9px;
+    height: 9px;
+  }
+}
+
+/* ============================================
+   CARD — COMPACT
+============================================ */
+@media (max-width: 600px) {
+  .card {
+    padding: 20px 16px;
+    /* Simplify clip-path for mobile perf */
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  }
+
+  .card-title {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    margin-bottom: 18px;
+    gap: 8px;
+  }
+}
+
+/* ============================================
+   FORM INPUTS
+============================================ */
+@media (max-width: 600px) {
+  .field {
+    margin-bottom: 14px;
+    gap: 6px;
+  }
+
+  .field-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+
+  .field-input {
+    font-size: 16px; /* prevent zoom */
+    letter-spacing: 2px;
+    padding: 13px 14px;
+    /* Touch target: min 48px */
+    min-height: 48px;
+  }
+
+  .field-input::placeholder {
+    letter-spacing: 1px;
+    font-size: 13px;
+  }
+}
+
+/* ============================================
+   FEEDBACK
+============================================ */
+@media (max-width: 600px) {
+  .feedback {
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    padding: 12px 14px;
+  }
+}
+
+/* ============================================
+   LOCKOUT PANEL
+============================================ */
+@media (max-width: 600px) {
+  .lockout-panel {
+    padding: 24px 16px;
+  }
+
+  .lockout-icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+    animation: none; /* reduce for low-end */
+  }
+
+  .lockout-title {
+    font-size: 13px;
+    letter-spacing: 2.5px;
+  }
+
+  .lockout-timer {
+    font-size: 40px;
+    margin: 10px 0;
+  }
+
+  .lockout-msg {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+}
+
+/* ============================================
+   SUCCESS OVERLAY — MOBILE
+============================================ */
+@media (max-width: 600px) {
+  .success-overlay {
+    padding: 24px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Reduce glow rings on mobile */
+  .glow-ring {
+    width: 220px;
+    height: 220px;
+    animation: ringExpand 2.5s ease-in-out infinite;
+  }
+
+  .success-badge {
+    font-size: 9px;
+    letter-spacing: 3px;
+    padding: 5px 14px;
+    margin-bottom: 18px;
+  }
+
+  .success-icon {
+    font-size: 56px;
+    margin-bottom: 14px;
+  }
+
+  .success-title {
+    font-size: clamp(22px, 8vw, 40px);
+    letter-spacing: 2.5px;
+    margin-bottom: 8px;
+    text-shadow: 0 0 20px rgba(0,255,136,0.4);
+  }
+
+  .success-team {
+    font-size: clamp(14px, 4vw, 22px);
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+    word-break: break-all;
+  }
+
+  .success-msg {
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    margin-top: 6px;
+  }
+
+  .success-actions {
+    margin-top: 28px;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .success-actions .btn-large {
+    width: 100%;
+    clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+  }
+}
+
+/* ============================================
+   OWNER MODAL — BOTTOM SHEET ON MOBILE
+============================================ */
+@media (max-width: 600px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    background: rgba(0,0,0,0.8);
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 0;
+    padding: 24px 16px 32px;
+    /* safe area for notch phones */
+    padding-bottom: max(32px, env(safe-area-inset-bottom, 32px));
+    clip-path: none;
+    border-bottom: none;
+    border-left: none;
+    border-right: none;
+    border-top: 1px solid var(--border-glow);
+    max-height: 85vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    animation: sheetSlideUp 0.3s ease both;
+  }
+
+  @keyframes sheetSlideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Remove clip-path corners in favor of top border accent */
+  .modal .card-corner { display: none; }
+
+  /* Add a drag handle visual */
+  .modal::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    background: var(--border-glow);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-title {
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-bottom: 18px;
+  }
+
+  .modal-close {
+    top: 20px;
+    right: 16px;
+    font-size: 18px;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-error {
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    margin-top: 10px;
+  }
+
+  .modal .btn-large {
+    height: 48px;
+  }
+}
+
+/* ============================================
+   ADMIN PANEL
+============================================ */
+@media (max-width: 600px) {
+  .admin-panel {
+    padding: 18px 14px;
+  }
+
+  .admin-title {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    margin-bottom: 16px;
+  }
+
+  .answer-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .answer-item {
+    padding: 10px 12px;
+  }
+
+  .answer-q {
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+  }
+
+  .answer-v {
+    font-size: 13px;
+    letter-spacing: 1.5px;
+  }
+
+  .final-pw {
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .final-pw-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+
+  .final-pw-value {
+    font-size: 20px;
+    letter-spacing: 5px;
+  }
+}
+
+/* ============================================
+   SMALLER PHONES — 480px
+============================================ */
+@media (max-width: 480px) {
+  .hero-title .line1 {
+    font-size: clamp(34px, 13vw, 56px);
+    letter-spacing: 3px;
+  }
+
+  .hero-title .line2 {
+    font-size: clamp(10px, 3vw, 14px);
+    letter-spacing: 4px;
+  }
+
+  .hero {
+    padding: 22px 14px 28px;
+    gap: 14px;
+  }
+
+  .answer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ============================================
+   TINY PHONES — 360px
+============================================ */
+@media (max-width: 360px) {
+  .hero-title .line1 {
+    font-size: 30px;
+    letter-spacing: 2px;
+  }
+
+  .hero-title .line2 {
+    font-size: 10px;
+    letter-spacing: 3px;
+  }
+
+  header {
+    padding: 8px 12px;
+  }
+
+  .logo {
+    font-size: 11px;
+    letter-spacing: 2px;
+  }
+
+  .btn {
+    padding: 0 10px;
+    font-size: 8px;
+  }
+
+  .card {
+    padding: 16px 12px;
+  }
+
+  .game-section {
+    padding: 24px 10px 50px;
+  }
+}
+
+/* ============================================
+   PERFORMANCE — Reduce animations on mobile
+   Uses prefers-reduced-motion as a proxy
+   and also targets narrow screens
+============================================ */
+@media (max-width: 600px) {
+  /* Data streams — hide on mobile, expensive */
+  .data-stream { display: none; }
+
+  /* Scanlines opacity reduced */
+  .scanlines { opacity: 0.2; }
+
+  /* Simplify shimmer on download btn */
+  .btn-download::before { display: none; }
+
+  /* Logo pulse — simpler shadow */
+  .logo { animation: none; }
+  .logo { text-shadow: 0 0 15px rgba(0,245,255,0.5); }
+
+  /* Download button glow — simplified */
+  .btn-download {
+    animation: none;
+    box-shadow: 0 0 15px rgba(255,215,0,0.25);
+  }
+
+  /* Reduce particle count hint via canvas — handled in JS */
+}
+
+/* ============================================
+   SAFE AREA SUPPORT (notch/home bar)
+============================================ */
+@supports (padding: env(safe-area-inset-bottom)) {
+  @media (max-width: 600px) {
+    .game-section:last-of-type {
+      padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    }
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1218,7 +1776,8 @@ function createParticle() {
   };
 }
 
-for (let i = 0; i < 60; i++) particles.push(createParticle());
+const isMobile = window.innerWidth <= 600;
+for (let i = 0; i < (isMobile ? 20 : 60); i++) particles.push(createParticle());
 
 // Confetti piece
 function createConfetti() {
@@ -1243,7 +1802,7 @@ let confettiTimer = null;
 function launchConfetti() {
   confettiActive = true;
   confettiPieces = [];
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < (window.innerWidth <= 600 ? 80 : 200); i++) {
     const c = createConfetti();
     c.y = Math.random() * canvas.height; // start spread
     confettiPieces.push(c);
@@ -1251,7 +1810,7 @@ function launchConfetti() {
   // Keep spawning for 3s
   let spawned = 0;
   const spawnInterval = setInterval(() => {
-    for (let i = 0; i < 10; i++) confettiPieces.push(createConfetti());
+    for (let i = 0; i < (window.innerWidth <= 600 ? 4 : 10); i++) confettiPieces.push(createConfetti());
     spawned++;
     if (spawned > 30) clearInterval(spawnInterval);
   }, 100);

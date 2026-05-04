@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIPHER — Puzzle Verification System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   CSS VARIABLES & RESET
+============================================ */
+:root {
+  --bg-deep: #020408;
+  --bg-card: #060d18;
+  --bg-panel: #0a1628;
+  --accent-cyan: #00f5ff;
+  --accent-gold: #ffd700;
+  --accent-red: #ff2244;
+  --accent-green: #00ff88;
+  --accent-purple: #a855f7;
+  --text-primary: #e8f4fd;
+  --text-dim: #4a6b8a;
+  --text-muted: #1e3a5a;
+  --border-glow: rgba(0, 245, 255, 0.3);
+  --border-dim: rgba(0, 245, 255, 0.08);
+  --grid-color: rgba(0, 245, 255, 0.04);
+  --font-display: 'Orbitron', monospace;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-body: 'Rajdhani', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ============================================
+   GRID BACKGROUND
+============================================ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,245,255,0.06) 0%, transparent 70%),
+              radial-gradient(ellipse 60% 40% at 100% 100%, rgba(168,85,247,0.04) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================
+   SCANLINE OVERLAY
+============================================ */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.15) 2px,
+    rgba(0,0,0,0.15) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.4;
+}
+
+/* ============================================
+   CANVAS (confetti + particles)
+============================================ */
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ============================================
+   HEADER
+============================================ */
+header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  background: rgba(2,4,8,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 20px rgba(0,245,255,0.6);
+  animation: logoPulse 3s ease-in-out infinite;
+}
+
+@keyframes logoPulse {
+  0%, 100% { text-shadow: 0 0 20px rgba(0,245,255,0.6), 0 0 40px rgba(0,245,255,0.2); }
+  50% { text-shadow: 0 0 30px rgba(0,245,255,0.9), 0 0 60px rgba(0,245,255,0.4), 0 0 80px rgba(0,245,255,0.1); }
+}
+
+.header-right { display: flex; gap: 12px; align-items: center; }
+
+/* ============================================
+   BUTTONS
+============================================ */
+.btn {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 2px;
+  padding: 10px 22px;
+  border: 1px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  position: relative;
+  overflow: hidden;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.btn:hover::before { opacity: 0.12; }
+.btn:active { transform: scale(0.97); }
+
+.btn-cyan { color: var(--accent-cyan); }
+.btn-cyan:hover { box-shadow: 0 0 20px rgba(0,245,255,0.4), inset 0 0 20px rgba(0,245,255,0.05); }
+
+.btn-gold { color: var(--accent-gold); }
+.btn-gold:hover { box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+
+.btn-red { color: var(--accent-red); }
+.btn-red:hover { box-shadow: 0 0 20px rgba(255,34,68,0.4); }
+
+.btn-green { color: var(--accent-green); }
+.btn-green:hover { box-shadow: 0 0 20px rgba(0,255,136,0.4); }
+
+.btn-large {
+  font-size: 13px;
+  padding: 16px 40px;
+  letter-spacing: 3px;
+}
+
+.btn-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 3px;
+  padding: 16px 36px;
+  color: var(--accent-gold);
+  border: 1px solid var(--accent-gold);
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+  animation: downloadGlow 2s ease-in-out infinite;
+}
+
+.btn-download::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,215,0,0.1), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 2.5s infinite;
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@keyframes downloadGlow {
+  0%, 100% { box-shadow: 0 0 15px rgba(255,215,0,0.3), 0 0 30px rgba(255,215,0,0.1); }
+  50% { box-shadow: 0 0 25px rgba(255,215,0,0.6), 0 0 50px rgba(255,215,0,0.2); }
+}
+
+/* ============================================
+   MAIN LAYOUT
+============================================ */
+main {
+  position: relative;
+  z-index: 10;
+  padding-top: 80px;
+}
+
+/* ============================================
+   HERO SECTION
+============================================ */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 24px;
+  gap: 32px;
+}
+
+.hero-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--accent-cyan);
+  border: 1px solid var(--border-glow);
+  padding: 6px 20px;
+  background: rgba(0,245,255,0.05);
+  animation: fadeSlideDown 0.8s ease both;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 1.0;
+  animation: fadeSlideDown 0.8s 0.1s ease both;
+}
+
+.hero-title .line1 {
+  font-size: clamp(52px, 10vw, 120px);
+  color: var(--text-primary);
+  display: block;
+  letter-spacing: 8px;
+}
+
+.hero-title .line2 {
+  font-size: clamp(16px, 3vw, 28px);
+  letter-spacing: 16px;
+  color: var(--accent-cyan);
+  display: block;
+  text-shadow: 0 0 30px rgba(0,245,255,0.5);
+}
+
+.hero-subtitle {
+  font-size: 18px;
+  color: var(--text-dim);
+  max-width: 500px;
+  line-height: 1.7;
+  letter-spacing: 1px;
+  animation: fadeSlideDown 0.8s 0.2s ease both;
+}
+
+.hero-download {
+  animation: fadeSlideDown 0.8s 0.3s ease both;
+}
+
+.hero-cta {
+  animation: fadeSlideDown 0.8s 0.4s ease both;
+}
+
+.hero-scroll-hint {
+  animation: fadeSlideDown 0.8s 0.5s ease both;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  cursor: pointer;
+}
+
+.scroll-line {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, var(--accent-cyan), transparent);
+  animation: scrollBounce 1.5s ease-in-out infinite;
+}
+
+@keyframes scrollBounce {
+  0%, 100% { transform: scaleY(1); opacity: 1; }
+  50% { transform: scaleY(0.6); opacity: 0.4; }
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================
+   GAME SECTION
+============================================ */
+.game-section {
+  padding: 80px 24px 120px;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--text-dim);
+  text-align: center;
+  margin-bottom: -16px;
+}
+
+/* ============================================
+   ATTEMPT INDICATOR
+============================================ */
+.attempt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border-dim);
+  border-left: 3px solid var(--accent-cyan);
+}
+
+.attempt-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+}
+
+.attempt-pips {
+  display: flex;
+  gap: 8px;
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--accent-cyan);
+  background: rgba(0,245,255,0.15);
+  transition: all 0.3s;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.pip.used {
+  background: var(--accent-red);
+  border-color: var(--accent-red);
+  box-shadow: 0 0 8px rgba(255,34,68,0.6);
+}
+
+/* ============================================
+   CARD
+============================================ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-dim);
+  padding: 40px;
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  opacity: 0.5;
+}
+
+.card-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--accent-cyan);
+  border-style: solid;
+  opacity: 0.5;
+}
+
+.card-corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.card-corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+.card-corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+.card-corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 4px;
+  color: var(--accent-cyan);
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-dim);
+}
+
+/* ============================================
+   FORM INPUTS
+============================================ */
+.field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.field-input {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid var(--border-dim);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 4px;
+  padding: 14px 18px;
+  width: 100%;
+  outline: none;
+  transition: all 0.3s;
+  text-transform: uppercase;
+}
+
+.field-input:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 1px rgba(0,245,255,0.15), 0 0 20px rgba(0,245,255,0.1);
+  background: rgba(0,245,255,0.03);
+}
+
+.field-input::placeholder { color: var(--text-muted); letter-spacing: 2px; }
+
+.field-input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Shake animation */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-8px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+  90% { transform: translateX(4px); }
+}
+
+.shake { animation: shake 0.5s ease; }
+
+/* ============================================
+   FEEDBACK MESSAGES
+============================================ */
+.feedback {
+  padding: 16px 20px;
+  border-left: 3px solid;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 1px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.4s ease;
+  display: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.feedback.visible {
+  opacity: 1;
+  transform: translateY(0);
+  display: block;
+}
+
+.feedback.error {
+  border-color: var(--accent-red);
+  background: rgba(255,34,68,0.08);
+  color: var(--accent-red);
+}
+
+.feedback.warning {
+  border-color: var(--accent-gold);
+  background: rgba(255,215,0,0.08);
+  color: var(--accent-gold);
+}
+
+.feedback.success {
+  border-color: var(--accent-green);
+  background: rgba(0,255,136,0.08);
+  color: var(--accent-green);
+}
+
+.feedback::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  animation: feedbackFlash 0.4s ease;
+}
+
+@keyframes feedbackFlash {
+  0% { opacity: 0.15; }
+  100% { opacity: 0; }
+}
+
+/* ============================================
+   LOADING STATE
+============================================ */
+.loading-bar {
+  height: 2px;
+  background: var(--border-dim);
+  margin: 16px 0;
+  overflow: hidden;
+  display: none;
+}
+
+.loading-bar.active { display: block; }
+
+.loading-fill {
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  animation: loadingSlide 0.8s ease forwards;
+}
+
+@keyframes loadingSlide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* ============================================
+   LOCKOUT STATE
+============================================ */
+.lockout-panel {
+  display: none;
+  text-align: center;
+  padding: 40px;
+  background: rgba(255,34,68,0.05);
+  border: 1px solid rgba(255,34,68,0.2);
+}
+
+.lockout-panel.active { display: block; }
+
+.lockout-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  animation: lockPulse 1s ease-in-out infinite;
+}
+
+@keyframes lockPulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.05); filter: brightness(1.3); }
+}
+
+.lockout-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 4px;
+  color: var(--accent-red);
+  margin-bottom: 8px;
+}
+
+.lockout-timer {
+  font-family: var(--font-display);
+  font-size: 48px;
+  color: var(--accent-red);
+  text-shadow: 0 0 20px rgba(255,34,68,0.6);
+  margin: 16px 0;
+}
+
+.lockout-msg {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+/* ============================================
+   SUCCESS OVERLAY
+============================================ */
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgba(0,20,10,0.97) 0%, rgba(0,0,0,0.99) 100%);
+  padding: 40px;
+}
+
+.success-overlay.active {
+  display: flex;
+  animation: successReveal 0.6s ease both;
+}
+
+@keyframes successReveal {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.success-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 6px;
+  color: var(--accent-green);
+  border: 1px solid rgba(0,255,136,0.3);
+  padding: 6px 24px;
+  margin-bottom: 32px;
+  animation: fadeSlideDown 0.5s 0.2s both;
+}
+
+.success-icon {
+  font-size: 80px;
+  margin-bottom: 24px;
+  animation: successIconPop 0.6s 0.3s ease both, successIconGlow 2s 1s ease-in-out infinite;
+}
+
+@keyframes successIconPop {
+  0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+  70% { transform: scale(1.2) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes successIconGlow {
+  0%, 100% { filter: drop-shadow(0 0 10px rgba(0,255,136,0.5)); }
+  50% { filter: drop-shadow(0 0 25px rgba(0,255,136,0.9)); }
+}
+
+.success-title {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 6vw, 60px);
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: var(--accent-green);
+  text-shadow: 0 0 40px rgba(0,255,136,0.5);
+  margin-bottom: 12px;
+  animation: fadeSlideDown 0.5s 0.4s both;
+}
+
+.success-team {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 4vw, 36px);
+  letter-spacing: 6px;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  animation: fadeSlideDown 0.5s 0.5s both;
+}
+
+.success-team span {
+  color: var(--accent-cyan);
+  text-shadow: 0 0 20px rgba(0,245,255,0.6);
+}
+
+.success-msg {
+  font-size: 18px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  margin-top: 8px;
+  animation: fadeSlideDown 0.5s 0.6s both;
+}
+
+.success-actions {
+  margin-top: 48px;
+  display: flex;
+  gap: 16px;
+  animation: fadeSlideDown 0.5s 0.7s both;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Glow burst ring */
+.glow-ring {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  border: 2px solid rgba(0,255,136,0.2);
+  animation: ringExpand 2s ease-in-out infinite;
+}
+
+.glow-ring:nth-child(2) { animation-delay: 0.5s; }
+.glow-ring:nth-child(3) { animation-delay: 1s; }
+
+@keyframes ringExpand {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+/* ============================================
+   OWNER MODAL
+============================================ */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(12px);
+  z-index: 150;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.modal-backdrop.active { display: flex; }
+
+.modal {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  padding: 40px;
+  width: 100%;
+  max-width: 480px;
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  animation: modalSlide 0.3s ease both;
+}
+
+@keyframes modalSlide {
+  from { opacity: 0; transform: translateY(-20px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 4px;
+  color: var(--accent-gold);
+  margin-bottom: 24px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 20px;
+  cursor: pointer;
+  transition: color 0.2s;
+  font-family: var(--font-mono);
+}
+
+.modal-close:hover { color: var(--accent-red); }
+
+.modal-error {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent-red);
+  margin-top: 12px;
+  letter-spacing: 1px;
+  display: none;
+}
+
+.modal-error.visible { display: block; }
+
+/* ============================================
+   ADMIN PANEL
+============================================ */
+.admin-panel {
+  background: var(--bg-panel);
+  border: 1px solid rgba(255,215,0,0.2);
+  padding: 40px;
+  position: relative;
+  display: none;
+}
+
+.admin-panel.active { display: block; }
+
+.admin-panel::before {
+  content: '// CLASSIFIED //';
+  position: absolute;
+  top: 12px; right: 16px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--accent-gold);
+  opacity: 0.4;
+}
+
+.admin-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 4px;
+  color: var(--accent-gold);
+  margin-bottom: 24px;
+  text-shadow: 0 0 15px rgba(255,215,0,0.4);
+}
+
+.answer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.answer-item {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid rgba(255,215,0,0.15);
+  padding: 12px 16px;
+}
+
+.answer-q {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.answer-v {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--accent-gold);
+  letter-spacing: 2px;
+}
+
+.final-pw {
+  background: rgba(255,215,0,0.05);
+  border: 1px solid rgba(255,215,0,0.3);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.final-pw-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 3px;
+}
+
+.final-pw-value {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 6px;
+  color: var(--accent-gold);
+  text-shadow: 0 0 15px rgba(255,215,0,0.5);
+}
+
+/* ============================================
+   RESPONSIVE
+============================================ */
+@media (max-width: 600px) {
+  header { padding: 12px 16px; }
+  .logo { font-size: 14px; letter-spacing: 4px; }
+  .card { padding: 24px 20px; }
+  .game-section { padding: 40px 16px 80px; }
+  .hero-title .line1 { letter-spacing: 4px; }
+  .btn-large { padding: 14px 24px; font-size: 11px; }
+  .modal { padding: 28px 20px; }
+  .admin-panel { padding: 24px 16px; }
+}
+
+/* ============================================
+   DECORATIVE ELEMENTS
+============================================ */
+.hex-deco {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  pointer-events: none;
+  animation: hexFade 4s ease-in-out infinite;
+}
+
+@keyframes hexFade {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.6; }
+}
+
+.data-stream {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(0,245,255,0.15), transparent);
+  pointer-events: none;
+  z-index: 3;
+  animation: streamFlow 8s linear infinite;
+}
+
+@keyframes streamFlow {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+.pulse-ring-hero {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,245,255,0.06);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pulse-ring-hero:nth-child(2) { width: 900px; height: 900px; border-color: rgba(0,245,255,0.04); }
+.pulse-ring-hero:nth-child(3) { width: 1200px; height: 1200px; border-color: rgba(0,245,255,0.02); }
+</style>
+</head>
+<body>
+
+<!-- Scanlines overlay -->
+<div class="scanlines"></div>
+
+<!-- Canvas for particles/confetti -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Data stream decorations -->
+<div class="data-stream" style="left:10%"></div>
+<div class="data-stream" style="left:90%; animation-delay:-4s;"></div>
+
+<!-- ============================================
+     HEADER
+============================================ -->
+<header>
+  <div class="logo">CIPHER</div>
+  <div class="header-right">
+    <button class="btn btn-gold" onclick="openOwnerModal()">OWNER MODE</button>
+  </div>
+</header>
+
+<!-- ============================================
+     MAIN
+============================================ -->
+<main>
+
+  <!-- HERO SECTION -->
+  <section class="hero" id="hero">
+    <!-- Decorative rings -->
+    <div class="pulse-ring-hero"></div>
+    <div class="pulse-ring-hero"></div>
+    <div class="pulse-ring-hero"></div>
+
+    <div class="hero-badge">COMPETITION PUZZLE SYSTEM v2.0</div>
+
+    <h1 class="hero-title">
+      <span class="line1">CIPHER</span>
+      <span class="line2">UNLOCK THE CODE</span>
+    </h1>
+
+    <p class="hero-subtitle">
+      Solve the questions. Collect the letters. Decode the final password. Prove your worth.
+    </p>
+
+    <!-- Download PDF button -->
+    <div class="hero-download">
+      <a href="https://drive.google.com/drive/folders/1gzA6L6StgHCA6n58cqa4jI_JNfd8wgR8?usp=sharing"
+         target="_blank" rel="noopener" class="btn-download">
+        <span>⬇</span> DOWNLOAD QUESTIONS PDF
+      </a>
+    </div>
+
+    <!-- Scroll to game -->
+    <div class="hero-cta">
+      <button class="btn btn-cyan btn-large" onclick="scrollToGame()">
+        ENTER VERIFICATION →
+      </button>
+    </div>
+
+    <div class="hero-scroll-hint" onclick="scrollToGame()">
+      <div class="scroll-line"></div>
+      <span>SCROLL TO SUBMIT</span>
+    </div>
+  </section>
+
+  <!-- GAME SECTION -->
+  <section class="game-section" id="game-section">
+
+    <div class="section-label">// VERIFICATION TERMINAL //</div>
+
+    <!-- Attempt bar -->
+    <div class="attempt-bar">
+      <span class="attempt-label">ATTEMPTS REMAINING</span>
+      <div class="attempt-pips" id="attempt-pips">
+        <div class="pip" id="pip-5"></div>
+        <div class="pip" id="pip-4"></div>
+        <div class="pip" id="pip-3"></div>
+        <div class="pip" id="pip-2"></div>
+        <div class="pip" id="pip-1"></div>
+      </div>
+    </div>
+
+    <!-- Main form card -->
+    <div class="card" id="form-card">
+      <div class="card-corner tl"></div>
+      <div class="card-corner tr"></div>
+      <div class="card-corner bl"></div>
+      <div class="card-corner br"></div>
+
+      <div class="card-title">SUBMIT ANSWER</div>
+
+      <!-- Lockout panel (hidden until triggered) -->
+      <div class="lockout-panel" id="lockout-panel">
+        <div class="lockout-icon">🔒</div>
+        <div class="lockout-title">SYSTEM LOCKED</div>
+        <div class="lockout-timer" id="lockout-timer">60</div>
+        <div class="lockout-msg">TOO MANY FAILED ATTEMPTS — PLEASE WAIT</div>
+      </div>
+
+      <!-- Form fields -->
+      <div id="form-fields">
+        <div class="field">
+          <label class="field-label" for="team-name">TEAM NAME</label>
+          <input class="field-input" type="text" id="team-name"
+                 placeholder="ENTER YOUR TEAM NAME"
+                 autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="password">FINAL PASSWORD</label>
+          <input class="field-input" type="text" id="password"
+                 placeholder="ENTER PASSWORD"
+                 autocomplete="off" spellcheck="false" maxlength="20">
+        </div>
+
+        <!-- Loading bar -->
+        <div class="loading-bar" id="loading-bar">
+          <div class="loading-fill"></div>
+        </div>
+
+        <!-- Feedback messages -->
+        <div class="feedback error" id="feedback-error">⚠ INCORRECT PASSWORD — TRY AGAIN</div>
+        <div class="feedback warning" id="feedback-close">◈ YOU ARE ONE STEP AWAY — ALMOST THERE!</div>
+
+        <br>
+        <button class="btn btn-cyan btn-large" onclick="submitAnswer()" id="submit-btn"
+                style="width:100%; clip-path: polygon(16px 0%, 100% 0%, calc(100% - 16px) 100%, 0% 100%);">
+          VERIFY PASSWORD
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ADMIN PANEL (hidden by default, shown after owner auth) -->
+  <section class="game-section" id="admin-section" style="display:none;">
+    <div class="admin-panel active">
+      <div class="admin-title">⬡ CLASSIFIED — ANSWER KEY</div>
+
+      <div class="answer-grid">
+        <div class="answer-item">
+          <div class="answer-q">QUESTION 01</div>
+          <div class="answer-v">M</div>
+        </div>
+        <div class="answer-item">
+          <div class="answer-q">QUESTION 02</div>
+          <div class="answer-v">MANGO</div>
+        </div>
+        <div class="answer-item">
+          <div class="answer-q">QUESTION 03</div>
+          <div class="answer-v">HEART</div>
+        </div>
+        <div class="answer-item">
+          <div class="answer-q">QUESTION 04</div>
+          <div class="answer-v">LEBANON</div>
+        </div>
+        <div class="answer-item">
+          <div class="answer-q">QUESTION 05</div>
+          <div class="answer-v">C++</div>
+        </div>
+        <div class="answer-item">
+          <div class="answer-q">QUESTION 06</div>
+          <div class="answer-v">MAPS</div>
+        </div>
+      </div>
+
+      <div class="final-pw">
+        <span class="final-pw-label">FINAL PASSWORD</span>
+        <span class="final-pw-value">MNRBACP</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================================
+     SUCCESS OVERLAY
+============================================ -->
+<div class="success-overlay" id="success-overlay">
+  <div class="glow-ring"></div>
+  <div class="glow-ring"></div>
+  <div class="glow-ring"></div>
+
+  <div class="success-badge">CIPHER CRACKED — ACCESS GRANTED</div>
+  <div class="success-icon">🏆</div>
+  <div class="success-title">MISSION COMPLETE</div>
+  <div class="success-team">TEAM: <span id="success-team-name">—</span></div>
+  <div class="success-msg">You have successfully decoded the cipher.</div>
+
+  <div class="success-actions">
+    <button class="btn btn-green btn-large" onclick="closeSuccess()">RETURN TO BASE</button>
+  </div>
+</div>
+
+<!-- ============================================
+     OWNER MODAL
+============================================ -->
+<div class="modal-backdrop" id="owner-modal">
+  <div class="modal">
+    <div class="card-corner tl" style="border-color:var(--accent-gold)"></div>
+    <div class="card-corner tr" style="border-color:var(--accent-gold)"></div>
+    <div class="card-corner bl" style="border-color:var(--accent-gold)"></div>
+    <div class="card-corner br" style="border-color:var(--accent-gold)"></div>
+
+    <button class="modal-close" onclick="closeOwnerModal()">✕</button>
+    <div class="modal-title">⬡ OWNER ACCESS</div>
+
+    <div class="field">
+      <label class="field-label" for="owner-pw">OWNER PASSWORD</label>
+      <input class="field-input" type="password" id="owner-pw"
+             placeholder="ENTER OWNER PASSWORD"
+             autocomplete="off"
+             onkeydown="if(event.key==='Enter') verifyOwner()">
+    </div>
+
+    <div class="modal-error" id="owner-error">⚠ INCORRECT PASSWORD — ACCESS DENIED</div>
+
+    <br>
+    <button class="btn btn-gold btn-large" onclick="verifyOwner()"
+            style="width:100%; clip-path: polygon(16px 0%, 100% 0%, calc(100% - 16px) 100%, 0% 100%);">
+      AUTHENTICATE
+    </button>
+  </div>
+</div>
+
+<!-- ============================================
+     JAVASCRIPT
+============================================ -->
+<script>
+/* ============================================
+   CONSTANTS & STATE
+============================================ */
+const CORRECT_PASSWORD = 'MNRBACP';
+const OWNER_PASSWORD = 'Mario0000';
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_DURATION = 60; // seconds
+
+let attempts = 0;
+let isLocked = false;
+let lockoutInterval = null;
+let isSuccess = false;
+
+/* ============================================
+   CANVAS — PARTICLES & CONFETTI
+============================================ */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let confettiPieces = [];
+let animFrame;
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// Floating ambient particles
+function createParticle() {
+  return {
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    size: Math.random() * 1.5 + 0.3,
+    speedX: (Math.random() - 0.5) * 0.3,
+    speedY: (Math.random() - 0.5) * 0.3,
+    opacity: Math.random() * 0.4 + 0.1,
+    color: Math.random() > 0.7 ? '#a855f7' : '#00f5ff'
+  };
+}
+
+for (let i = 0; i < 60; i++) particles.push(createParticle());
+
+// Confetti piece
+function createConfetti() {
+  const colors = ['#00f5ff', '#ffd700', '#00ff88', '#a855f7', '#ff2244', '#ffffff'];
+  return {
+    x: Math.random() * canvas.width,
+    y: -20,
+    size: Math.random() * 8 + 4,
+    speedX: (Math.random() - 0.5) * 4,
+    speedY: Math.random() * 4 + 2,
+    rotation: Math.random() * 360,
+    rotSpeed: (Math.random() - 0.5) * 8,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    shape: Math.random() > 0.5 ? 'rect' : 'circle',
+    opacity: 1
+  };
+}
+
+let confettiActive = false;
+let confettiTimer = null;
+
+function launchConfetti() {
+  confettiActive = true;
+  confettiPieces = [];
+  for (let i = 0; i < 200; i++) {
+    const c = createConfetti();
+    c.y = Math.random() * canvas.height; // start spread
+    confettiPieces.push(c);
+  }
+  // Keep spawning for 3s
+  let spawned = 0;
+  const spawnInterval = setInterval(() => {
+    for (let i = 0; i < 10; i++) confettiPieces.push(createConfetti());
+    spawned++;
+    if (spawned > 30) clearInterval(spawnInterval);
+  }, 100);
+  setTimeout(() => { confettiActive = false; }, 5000);
+}
+
+function drawLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Ambient particles
+  particles.forEach(p => {
+    p.x += p.speedX;
+    p.y += p.speedY;
+    if (p.x < 0) p.x = canvas.width;
+    if (p.x > canvas.width) p.x = 0;
+    if (p.y < 0) p.y = canvas.height;
+    if (p.y > canvas.height) p.y = 0;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = p.color + Math.floor(p.opacity * 255).toString(16).padStart(2,'0');
+    ctx.fill();
+  });
+
+  // Confetti
+  confettiPieces = confettiPieces.filter(c => c.y < canvas.height + 30 && c.opacity > 0);
+  confettiPieces.forEach(c => {
+    c.x += c.speedX;
+    c.y += c.speedY;
+    c.rotation += c.rotSpeed;
+    c.speedY += 0.05; // gravity
+    if (c.y > canvas.height - 100) c.opacity -= 0.02;
+
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rotation * Math.PI / 180);
+    ctx.globalAlpha = c.opacity;
+    ctx.fillStyle = c.color;
+    if (c.shape === 'rect') {
+      ctx.fillRect(-c.size/2, -c.size/4, c.size, c.size/2);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, c.size/2, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  animFrame = requestAnimationFrame(drawLoop);
+}
+drawLoop();
+
+/* ============================================
+   SCROLL UTILITY
+============================================ */
+function scrollToGame() {
+  document.getElementById('game-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ============================================
+   UPDATE ATTEMPT PIPS
+============================================ */
+function updatePips() {
+  for (let i = 1; i <= MAX_ATTEMPTS; i++) {
+    const pip = document.getElementById(`pip-${i}`);
+    if (pip) {
+      if (i <= attempts) pip.classList.add('used');
+      else pip.classList.remove('used');
+    }
+  }
+}
+
+/* ============================================
+   SHOW FEEDBACK
+============================================ */
+function showFeedback(type, message) {
+  // Hide all first
+  ['feedback-error', 'feedback-close'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('visible');
+    el.style.display = 'none';
+  });
+
+  let el;
+  if (type === 'error') el = document.getElementById('feedback-error');
+  if (type === 'warning') el = document.getElementById('feedback-close');
+
+  if (el) {
+    if (message) el.textContent = message;
+    el.style.display = 'block';
+    requestAnimationFrame(() => el.classList.add('visible'));
+  }
+}
+
+function hideFeedback() {
+  ['feedback-error', 'feedback-close'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('visible');
+    setTimeout(() => { el.style.display = 'none'; }, 400);
+  });
+}
+
+/* ============================================
+   SHAKE INPUT
+============================================ */
+function shakeInput(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('shake');
+  void el.offsetWidth; // reflow
+  el.classList.add('shake');
+  setTimeout(() => el.classList.remove('shake'), 600);
+}
+
+/* ============================================
+   LOCKOUT SYSTEM
+============================================ */
+function startLockout() {
+  isLocked = true;
+  let timeLeft = LOCKOUT_DURATION;
+
+  // Show lockout panel, hide form fields
+  document.getElementById('lockout-panel').classList.add('active');
+  document.getElementById('form-fields').style.display = 'none';
+
+  const timerEl = document.getElementById('lockout-timer');
+  timerEl.textContent = timeLeft;
+
+  lockoutInterval = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    if (timeLeft <= 0) {
+      clearInterval(lockoutInterval);
+      unlockSystem();
+    }
+  }, 1000);
+}
+
+function unlockSystem() {
+  isLocked = false;
+  attempts = 0;
+  updatePips();
+  document.getElementById('lockout-panel').classList.remove('active');
+  document.getElementById('form-fields').style.display = 'block';
+  // Re-enable inputs
+  document.getElementById('team-name').disabled = false;
+  document.getElementById('password').disabled = false;
+  document.getElementById('submit-btn').disabled = false;
+}
+
+/* ============================================
+   LOADING ANIMATION
+============================================ */
+function showLoading() {
+  return new Promise(resolve => {
+    const bar = document.getElementById('loading-bar');
+    bar.classList.add('active');
+    bar.innerHTML = '<div class="loading-fill"></div>';
+    setTimeout(() => {
+      bar.classList.remove('active');
+      resolve();
+    }, 800);
+  });
+}
+
+/* ============================================
+   CLOSE SUCCESS
+============================================ */
+function closeSuccess() {
+  const overlay = document.getElementById('success-overlay');
+  overlay.style.opacity = '0';
+  overlay.style.transform = 'scale(0.95)';
+  overlay.style.transition = 'all 0.4s ease';
+  setTimeout(() => {
+    overlay.classList.remove('active');
+    overlay.style.opacity = '';
+    overlay.style.transform = '';
+    overlay.style.transition = '';
+    // Reset form
+    document.getElementById('team-name').value = '';
+    document.getElementById('password').value = '';
+    attempts = 0;
+    updatePips();
+    hideFeedback();
+  }, 400);
+}
+
+/* ============================================
+   SUBMIT LOGIC
+============================================ */
+async function submitAnswer() {
+  if (isLocked || isSuccess) return;
+
+  const teamName = document.getElementById('team-name').value.trim();
+  const password = document.getElementById('password').value.trim().toUpperCase();
+
+  // Basic validation
+  if (!teamName) {
+    shakeInput('team-name');
+    showFeedback('error', '⚠ PLEASE ENTER YOUR TEAM NAME');
+    return;
+  }
+  if (!password) {
+    shakeInput('password');
+    showFeedback('error', '⚠ PLEASE ENTER THE PASSWORD');
+    return;
+  }
+
+  hideFeedback();
+
+  // Disable button during processing
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'VERIFYING...';
+
+  await showLoading();
+
+  btn.disabled = false;
+  btn.textContent = 'VERIFY PASSWORD';
+
+  // === Check password ===
+  if (password === CORRECT_PASSWORD) {
+    // SUCCESS
+    isSuccess = true;
+    document.getElementById('success-team-name').textContent = teamName.toUpperCase();
+    document.getElementById('success-overlay').classList.add('active');
+    launchConfetti();
+    return;
+  }
+
+  // COUNT differences
+  const target = CORRECT_PASSWORD;
+  let diff = 0;
+  const maxLen = Math.max(password.length, target.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (password[i] !== target[i]) diff++;
+  }
+
+  // One step away (1 char off, same length)
+  if (diff === 1 && password.length === target.length) {
+    showFeedback('warning');
+    shakeInput('password');
+    // still counts as a wrong attempt
+  } else {
+    showFeedback('error', '⚠ INCORRECT PASSWORD — TRY AGAIN');
+    shakeInput('password');
+  }
+
+  attempts++;
+  updatePips();
+
+  if (attempts >= MAX_ATTEMPTS) {
+    setTimeout(startLockout, 600);
+  }
+}
+
+// Allow Enter key to submit
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement.classList.contains('field-input')) {
+    if (document.activeElement.id !== 'owner-pw') {
+      submitAnswer();
+    }
+  }
+});
+
+/* ============================================
+   OWNER MODE
+============================================ */
+function openOwnerModal() {
+  document.getElementById('owner-modal').classList.add('active');
+  document.getElementById('owner-pw').value = '';
+  document.getElementById('owner-error').classList.remove('visible');
+  setTimeout(() => document.getElementById('owner-pw').focus(), 100);
+}
+
+function closeOwnerModal() {
+  document.getElementById('owner-modal').classList.remove('active');
+}
+
+function verifyOwner() {
+  const pw = document.getElementById('owner-pw').value;
+  const errorEl = document.getElementById('owner-error');
+
+  if (pw === OWNER_PASSWORD) {
+    closeOwnerModal();
+    // Show admin section
+    const adminSection = document.getElementById('admin-section');
+    adminSection.style.display = 'block';
+    adminSection.scrollIntoView({ behavior: 'smooth' });
+  } else {
+    errorEl.classList.add('visible');
+    document.getElementById('owner-pw').value = '';
+    // shake input
+    const input = document.getElementById('owner-pw');
+    input.classList.remove('shake');
+    void input.offsetWidth;
+    input.classList.add('shake');
+    setTimeout(() => input.classList.remove('shake'), 600);
+  }
+}
+
+// Close modal on backdrop click
+document.getElementById('owner-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeOwnerModal();
+});
+
+/* ============================================
+   INIT PIPS
+============================================ */
+updatePips();
+</script>
+</body>
+</html>
